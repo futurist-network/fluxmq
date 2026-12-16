@@ -310,6 +310,14 @@ async fn purge_is_fenced_by_a_role_set_meanwhile() {
     h0.become_offline(1).unwrap();
     // Park the writer so the purge queues behind it, then re-add the replica.
     let pause = b.debug_pause_writer("c").await.unwrap();
+    // Until the writer takes the pause, the pause itself counts as queued.
+    for _ in 0..500 {
+        if b.debug_writer_queue_len("c").unwrap() == 0 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(2)).await;
+    }
+    assert_eq!(b.debug_writer_queue_len("c").unwrap(), 0, "writer parked");
     let h = h0.clone();
     let removal = tokio::spawn(async move { h.remove_local_data(2).await });
     for _ in 0..500 {

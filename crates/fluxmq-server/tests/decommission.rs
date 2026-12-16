@@ -19,7 +19,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use bytes::Bytes;
-use common::RawConn;
+use common::{RawConn, free_port};
 use fluxmq_cluster::PeerSpec;
 use fluxmq_proto::cluster::{
     ClusterMetadata, ClusterStatus, DecommissionState, DecommissionStatus, MoveState, NodeStatus,
@@ -42,14 +42,6 @@ fn http() -> reqwest::Client {
         .timeout(Duration::from_secs(30))
         .build()
         .unwrap()
-}
-
-fn free_port() -> u16 {
-    std::net::TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port()
 }
 
 struct Node {

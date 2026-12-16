@@ -14,7 +14,7 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use bytes::Bytes;
-use common::RawConn;
+use common::{RawConn, free_port};
 use fluxmq_cluster::PeerSpec;
 use fluxmq_proto::MessageId;
 use fluxmq_proto::cluster::{ClusterMetadata, NodeStatus};
@@ -27,14 +27,6 @@ use tokio_util::sync::CancellationToken;
 
 const SECRET: &str = "test-cluster-secret";
 const NODE_TIMEOUT: Duration = Duration::from_secs(3);
-
-fn free_port() -> u16 {
-    std::net::TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port()
-}
 
 struct Node {
     id: String,

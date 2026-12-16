@@ -567,6 +567,9 @@ where
             while let Some(Some((s, r))) = futures::FutureExt::now_or_never(inflight.next()) {
                 on_done(s, r);
             }
+            // When every send and ack is ready at once, nothing above suspends: the producers
+            // would hold all worker threads and the timer that ends the run never fires.
+            tokio::task::yield_now().await;
         }
     }
     // Collect outstanding acks (bounded by --drain).

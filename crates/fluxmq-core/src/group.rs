@@ -1240,7 +1240,10 @@ impl Group {
             for f in firsts {
                 let len = st.runs[&f].len as usize;
                 for i in 0..len {
-                    let run = &st.runs[&f];
+                    // Settling the last live entry removed the run.
+                    let Some(run) = st.runs.get(&f) else {
+                        break;
+                    };
                     if !run.is_live(i) {
                         continue;
                     }

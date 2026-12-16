@@ -15,6 +15,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
+use common::free_port;
 use fluxmq_cluster::PeerSpec;
 use fluxmq_cluster::rpc::override_features_for_tests;
 use fluxmq_proto::batch::{self, Compression, RecordsSection, codec, encode_record};
@@ -28,14 +29,6 @@ use tokio_util::sync::CancellationToken;
 
 const SECRET: &str = "test-cluster-secret";
 const NODE_TIMEOUT: Duration = Duration::from_secs(3);
-
-fn free_port() -> u16 {
-    std::net::TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port()
-}
 
 struct Node {
     id: String,

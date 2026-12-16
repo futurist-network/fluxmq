@@ -8,7 +8,7 @@ use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use common::RawConn;
+use common::{RawConn, free_port};
 use fluxmq_cluster::PeerSpec;
 use fluxmq_proto::wire::{ClientRequest, ErrorCode, PROTOCOL_VERSION, ServerResponse};
 use fluxmq_server::{ClusterSettings, Server, ServerConfig};
@@ -18,14 +18,6 @@ use tokio_util::sync::CancellationToken;
 
 const SECRET: &str = "test-cluster-secret";
 const ADMIN: &str = "boot-admin";
-
-fn free_port() -> u16 {
-    std::net::TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port()
-}
 
 struct Node {
     client_addr: SocketAddr,

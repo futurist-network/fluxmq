@@ -468,10 +468,15 @@ async fn metadata_only_backup_keeps_offsets_continuing() {
     b.shutdown().await;
 }
 
-/// Manual run against MinIO:
-/// `docker run -d --name fluxmq-minio -p 9000:9000 minio/minio server /data`, create bucket
-/// `fluxmq` (`docker exec fluxmq-minio mc mb /data/fluxmq` or the console), then
-/// `FLUXMQ_MINIO=http://127.0.0.1:9000 cargo test -p fluxmq-backup --test backup -- --ignored`.
+/// Manual run against an S3-compatible server with a bucket `fluxmq`. MinIO no longer publishes
+/// images, so this uses Versity Gateway:
+///
+/// ```text
+/// docker run -d --name fluxmq-s3 -p 127.0.0.1:9000:7070 \
+///   -e ROOT_ACCESS_KEY=minioadmin -e ROOT_SECRET_KEY=minioadmin --entrypoint /bin/sh \
+///   versity/versitygw -c 'mkdir -p /data/fluxmq && exec versitygw posix /data'
+/// FLUXMQ_MINIO=http://127.0.0.1:9000 cargo test -p fluxmq-backup --test backup -- --ignored
+/// ```
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "needs a MinIO server (see doc comment)"]
 async fn minio_roundtrip() {

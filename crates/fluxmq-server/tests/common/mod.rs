@@ -20,6 +20,24 @@ use tokio_util::sync::CancellationToken;
 
 pub const WAIT: Duration = Duration::from_secs(10);
 
+/// A free port for a node that must know its address before it starts. Taken below the OS's
+/// ephemeral range and never twice in a process: a port from `bind(0)` can be handed to another
+/// test's socket between this check and the node's own bind.
+pub fn free_port() -> u16 {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    const LOW: u32 = 10_000;
+    const SPAN: u32 = 22_000;
+    static NEXT: AtomicU32 = AtomicU32::new(0);
+    let start = std::process::id().wrapping_mul(101);
+    (0..SPAN)
+        .map(|_| {
+            let n = start.wrapping_add(NEXT.fetch_add(1, Ordering::Relaxed));
+            (LOW + n % SPAN) as u16
+        })
+        .find(|p| std::net::TcpListener::bind(("127.0.0.1", *p)).is_ok())
+        .expect("a free port")
+}
+
 pub struct TestServer {
     pub client_addr: SocketAddr,
     pub http_addr: SocketAddr,

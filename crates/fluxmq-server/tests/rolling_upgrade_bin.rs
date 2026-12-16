@@ -12,6 +12,8 @@
 //! batch envelope on disk while any node runs the old binary, envelopes written once the last
 //! node is upgraded.
 
+mod common;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -19,6 +21,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
+use common::free_port;
 use fluxmq_client::{Client, ClientOptions, Compression, PublishMessage};
 use fluxmq_proto::batch;
 use fluxmq_proto::cluster::{ClusterMetadata, NodeStatus};
@@ -26,14 +29,6 @@ use serde_json::json;
 
 const CH: &str = "upgrade";
 const P: u32 = 6;
-
-fn free_port() -> u16 {
-    std::net::TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port()
-}
 
 struct Proc {
     id: String,

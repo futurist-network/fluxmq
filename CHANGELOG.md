@@ -2,6 +2,12 @@
 
 What changed in each FluxMQ version. Install and upgrade instructions are in the [README](README.md#install).
 
+## Unreleased
+
+- **Cumulative ack mode: a commit could stop a consumer.** When a commit settled the last open message of a
+  delivery batch before the batch's end (a batch with several partitions), the delivery task panicked: the
+  connection stayed open, but the consumer received nothing more.
+
 ## 0.11.1 — 2026-10-13
 
 Security fixes. **Upgrade note:** the Docker image no longer starts with open auth. Without

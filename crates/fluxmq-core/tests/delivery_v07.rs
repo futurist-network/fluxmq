@@ -818,3 +818,53 @@ async fn raw_catch_up_from_disk_and_timestamp_start() {
     assert!(group_stats(&b, "d", "raw").catchup_read_bytes_total > 0);
     b.shutdown().await;
 }
+
+/// One decoded run holds several partitions: a commit of one settles the run's tail, then the
+/// commit of the other settles its last live entry in the middle, which removes the run. This
+/// panicked the delivery task and left the consumer without deliveries.
+#[tokio::test]
+async fn commit_settling_the_last_live_entry_mid_run() {
+    let dir = tempfile::tempdir().unwrap();
+    let b = Broker::open(config(dir.path())).await.unwrap();
+    b.create_channel(channel("c", ChannelMode::Stream, 2))
+        .unwrap();
+    for p in 0..2 {
+        b.publish_to_partition("c", p, (0..4).map(|_| msg(None, "x")).collect())
+            .await
+            .unwrap();
+    }
+    let mode = SubMode {
+        cumulative: true,
+        raw_records: false,
+    };
+    let mut sub = b
+        .subscribe_with("c", "g", info("c", 1), 8, StartFrom::Earliest, mode)
+        .unwrap();
+    let mut out = Vec::new();
+    while out.len() < 8 {
+        tokio::time::timeout(
+            Duration::from_secs(5),
+            sub.next_batch(&mut out, 8, usize::MAX),
+        )
+        .await
+        .expect("deliveries");
+    }
+    let tail = out.last().unwrap().message.partition;
+    sub.commit(tail, 4).unwrap();
+    sub.commit(1 - tail, 4).unwrap();
+
+    // All credit is back: the subscription keeps receiving.
+    b.publish_to_partition("c", 0, vec![msg(None, "next")])
+        .await
+        .unwrap();
+    out.clear();
+    tokio::time::timeout(
+        Duration::from_secs(5),
+        sub.next_batch(&mut out, 8, usize::MAX),
+    )
+    .await
+    .expect("delivery after the commits");
+    assert_eq!(out[0].message.offset, 4);
+    drop(sub);
+    b.shutdown().await;
+}

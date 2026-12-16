@@ -1131,6 +1131,11 @@ def main():
         if args.ref:
             cmd += ["--ref", args.ref]
         run(cmd, timeout=3600)
+    if "batching" in args.scenarios and not have(args.baseline_image) and not out(
+            ["git", "-C", str(ROOT), "rev-parse", "--verify", "--quiet", args.baseline_ref + "^{commit}"]):
+        log(f"batching skipped: baseline commit {args.baseline_ref} is not in this repository "
+            "(pass --baseline-ref)")
+        args.scenarios.remove("batching")
     if "batching" in args.scenarios and (args.build == "always" or not have(args.baseline_image)):
         run(build + ["--ref", args.baseline_ref, "--tag", args.baseline_image.split(":", 1)[1]],
             timeout=3600)

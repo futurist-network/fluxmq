@@ -3,11 +3,14 @@
 //! and consume over `tls://` through the SDK, then stop the controller (which leads
 //! partitions too) and keep publishing / consuming: no acknowledged message is lost.
 
+mod common;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
+use common::free_port;
 use fluxmq_client::{
     ChannelConfig, ChannelMode, Client, ClientOptions, StartFrom, SubscribeOptions, TlsOptions,
     message,
@@ -21,14 +24,6 @@ use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 
 const SECRET: &str = "tls-cluster-secret";
-
-fn free_port() -> u16 {
-    std::net::TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port()
-}
 
 struct Node {
     id: String,

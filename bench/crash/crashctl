@@ -44,7 +44,19 @@ alive() { p="$(broker_pid)"; [ -n "$p" ] && kill -0 "$p" 2>/dev/null; }
 attach() {
   mkdir -p "$(dirname "$IMG")" "$DATA"
   [ -f "$IMG" ] || truncate -s "$SIZE" "$IMG"
-  loop="$(losetup -f --show "$IMG")"
+  # The container's /dev is a copy from its start: a loop device the kernel adds later (all
+  # others in use, e.g. by snaps) has no node here. Create missing nodes and retry; this also
+  # covers nodes of a cluster racing for the same free device.
+  i=0
+  until loop="$(losetup -f --show "$IMG" 2>"$STATE/losetup.err")"; do
+    i=$((i + 1))
+    [ $i -gt 50 ] && { log "losetup failed: $(cat "$STATE/losetup.err")"; exit 1; }
+    for d in /sys/block/loop*; do
+      n="${d##*/loop}"
+      [ -e "/dev/loop$n" ] || mknod "/dev/loop$n" b 7 "$n" 2>/dev/null || true
+    done
+    sleep 0.1
+  done
   echo "$loop" > "$STATE/loop"
   # dm names are global in the (Docker VM) kernel: make them unique per container.
   name="fxcrash-$(hostname)-$(head -c 4 /dev/urandom | od -An -tx1 | tr -d ' \n')"
